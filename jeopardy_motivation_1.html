@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Jeopardy! — What Motivates You?</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --gold:#f5c518;--gold-dark:#c9a000;
+    --blue:#060ce9;--blue-dark:#03089e;--blue-light:#1a22f5;
+    --dark:#0a0a2e;--text:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Roboto',sans-serif;background:var(--dark);min-height:100vh;color:var(--text);overflow-x:hidden;}
+
+  /* HEADER */
+  .game-header{background:linear-gradient(135deg,var(--blue-dark),var(--blue));padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:4px solid var(--gold);}
+  .header-center{text-align:center;flex:1;}
+  .game-title{font-family:'Oswald',sans-serif;font-size:clamp(22px,3.5vw,42px);color:var(--gold);letter-spacing:2px;text-shadow:2px 2px 8px rgba(0,0,0,.5);}
+  .game-subtitle{font-size:12px;color:rgba(255,255,255,.65);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+
+  /* SCORES */
+  .scores-bar{background:rgba(0,0,0,.45);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;border-bottom:2px solid rgba(245,197,24,.25);}
+  .team-score{background:rgba(255,255,255,.07);border:2px solid rgba(245,197,24,.35);border-radius:12px;padding:7px 14px;text-align:center;min-width:110px;cursor:pointer;transition:all .2s;}
+  .team-score:hover{border-color:var(--gold);background:rgba(245,197,24,.1);}
+  .team-score.active-team{border-color:var(--gold);background:rgba(245,197,24,.18);box-shadow:0 0 14px rgba(245,197,24,.35);}
+  .team-name-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.6);margin-bottom:2px;}
+  .team-pts-display{font-family:'Oswald',sans-serif;font-size:24px;color:var(--gold);font-weight:700;line-height:1;}
+  .score-adj-btns{display:flex;gap:4px;justify-content:center;margin-top:4px;}
+  .sadj-btn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:2px 8px;font-size:11px;font-weight:700;cursor:pointer;color:#fff;transition:all .15s;}
+  .sadj-btn.plus:hover{background:#2e7d32;}
+  .sadj-btn.minus:hover{background:#c62828;}
+  .scores-hint{font-size:11px;color:rgba(255,255,255,.35);font-weight:700;align-self:center;}
+
+  /* BOARD */
+  .board-wrap{padding:14px 12px;max-width:1200px;margin:0 auto;}
+  .board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
+
+  .cat-header{padding:12px 6px;text-align:center;border-radius:8px;font-family:'Oswald',sans-serif;font-size:clamp(11px,1.4vw,17px);font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#fff;text-shadow:1px 1px 4px rgba(0,0,0,.6);line-height:1.25;}
+  .c0{background:#1565C0;}
+  .c1{background:#2E7D32;}
+  .c2{background:#E65100;}
+  .c3{background:#6A1B9A;}
+  .c4{background:#AD1457;}
+
+  .cell{
+    background:var(--blue);border:3px solid var(--blue-light);border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;padding:8px;aspect-ratio:1.5;
+    font-family:'Oswald',sans-serif;font-size:clamp(18px,2.5vw,38px);
+    font-weight:700;color:var(--gold);text-shadow:2px 2px 6px rgba(0,0,0,.6);
+    transition:all .2s;user-select:none;
+  }
+  .cell::before{content:'$';font-size:.55em;vertical-align:super;margin-right:1px;}
+  .cell:hover{background:var(--blue-light);transform:scale(1.04);box-shadow:0 6px 24px rgba(6,12,233,.6);}
+  .cell:active{transform:scale(.97);}
+  .cell.used{background:#111130;border-color:#1e1e50;color:#1e1e50;cursor:default;pointer-events:none;}
+  .cell.used::before{display:none;}
+  .cell.used::after{content:'✓';font-size:24px;color:#1e1e50;}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:100;display:none;align-items:center;justify-content:center;padding:16px;}
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:linear-gradient(160deg,#040870 0%,#020560 100%);
+    border:4px solid var(--gold);border-radius:20px;
+    padding:32px 36px 28px;max-width:750px;width:100%;text-align:center;
+    box-shadow:0 0 60px rgba(245,197,24,.25);
+    animation:popIn .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes popIn{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal-cat{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.55);margin-bottom:6px;}
+  .modal-pts{font-family:'Oswald',sans-serif;font-size:52px;color:var(--gold);font-weight:700;line-height:1;margin-bottom:18px;text-shadow:0 0 20px rgba(245,197,24,.4);}
+
+  /* TIMER */
+  .timer-wrap{margin-bottom:20px;}
+  .timer-bar-bg{background:rgba(255,255,255,.1);border-radius:50px;height:8px;overflow:hidden;margin-bottom:5px;}
+  .timer-bar{height:100%;border-radius:50px;background:var(--gold);transition:width .1s linear,background .3s;}
+  .timer-text{font-family:'Oswald',sans-serif;font-size:20px;color:var(--gold);font-weight:700;}
+
+  .modal-clue{
+    font-size:clamp(17px,2.3vw,26px);font-weight:700;color:#fff;
+    line-height:1.55;margin-bottom:24px;
+    min-height:90px;display:flex;align-items:center;justify-content:center;
+  }
+  .modal-answer{
+    background:rgba(245,197,24,.1);border:2px solid var(--gold);border-radius:12px;
+    padding:14px 22px;font-family:'Oswald',sans-serif;
+    font-size:clamp(15px,1.8vw,22px);color:var(--gold);font-weight:600;
+    margin-bottom:22px;display:none;
+  }
+  .modal-answer.visible{display:block;animation:fadeIn .4s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  .modal-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .mbtn{padding:11px 26px;border-radius:50px;border:none;font-family:'Oswald',sans-serif;font-size:16px;font-weight:600;cursor:pointer;letter-spacing:1px;transition:all .2s;}
+  .mbtn-reveal{background:var(--gold);color:#0a0a2e;}
+  .mbtn-reveal:hover{background:#ffe066;transform:scale(1.04);}
+  .mbtn-reveal:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+  .mbtn-done{background:#1b5e20;color:#fff;border:2px solid #2e7d32;}
+  .mbtn-done:hover{background:#2e7d32;}
+  .mbtn-close{background:rgba(255,255,255,.1);color:#fff;border:2px solid rgba(255,255,255,.25);}
+  .mbtn-close:hover{background:rgba(255,255,255,.2);}
+
+  /* SCORE AWARD ROW */
+  .award-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;}
+  .award-btn{padding:8px 16px;border-radius:50px;border:2px solid rgba(245,197,24,.4);background:rgba(245,197,24,.08);font-family:'Oswald',sans-serif;font-size:14px;color:var(--gold);cursor:pointer;transition:all .2s;font-weight:600;}
+  .award-btn:hover{background:rgba(245,197,24,.22);border-color:var(--gold);}
+  .award-row-label{font-size:11px;color:rgba(255,255,255,.45);font-weight:700;text-align:center;margin-bottom:6px;letter-spacing:1px;text-transform:uppercase;}
+
+  /* FINAL */
+  .final-overlay{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:200;display:none;align-items:center;justify-content:center;}
+  .final-overlay.open{display:flex;}
+  .final-box{background:linear-gradient(160deg,#0a0a40,#060ce9);border:4px solid var(--gold);border-radius:24px;padding:36px;max-width:480px;width:90%;text-align:center;animation:popIn .4s ease;}
+  .final-box h2{font-family:'Oswald',sans-serif;font-size:40px;color:var(--gold);margin-bottom:6px;}
+  .final-box p{color:rgba(255,255,255,.6);font-size:13px;margin-bottom:20px;}
+  .final-list{list-style:none;margin-bottom:22px;}
+  .final-list li{font-family:'Oswald',sans-serif;font-size:26px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;align-items:center;}
+  .final-list li:first-child{font-size:32px;color:var(--gold);}
+  .restart-btn{background:var(--gold);color:#0a0a2e;border:none;border-radius:50px;padding:13px 34px;font-family:'Oswald',sans-serif;font-size:19px;cursor:pointer;font-weight:700;transition:all .2s;}
+  .restart-btn:hover{background:#ffe066;transform:scale(1.04);}
+
+  .end-btn{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);border-radius:50px;padding:7px 18px;font-family:'Roboto',sans-serif;font-size:12px;font-weight:700;color:#fff;cursor:pointer;transition:all .2s;}
+  .end-btn:hover{background:rgba(255,255,255,.18);}
+  .board-hint{text-align:center;padding:6px 0 10px;font-size:11px;color:rgba(255,255,255,.35);font-weight:700;}
+</style>
+</head>
+<body>
+
+<div class="game-header">
+  <div class="header-center">
+    <div class="game-title">⚡ JEOPARDY!</div>
+    <div class="game-subtitle">What Motivates You? &nbsp;|&nbsp; Introduction to Business — Chapter 9</div>
+  </div>
+  <button class="end-btn" onclick="showFinal()">🏆 End Game</button>
+</div>
+
+<div class="scores-bar" id="scores-bar"></div>
+
+<div class="board-wrap">
+  <div class="board" id="board"></div>
+  <div class="board-hint">Click a dollar amount to open the question &nbsp;·&nbsp; Select a team below then use award buttons to add points</div>
+</div>
+
+<!-- QUESTION MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-cat" id="m-cat"></div>
+    <div class="modal-pts" id="m-pts"></div>
+    <div class="timer-wrap">
+      <div class="timer-bar-bg"><div class="timer-bar" id="timer-bar"></div></div>
+      <div class="timer-text" id="timer-text">0:30</div>
+    </div>
+    <div class="modal-clue" id="m-clue"></div>
+    <div class="modal-answer" id="m-answer"></div>
+    <div class="award-row-label" id="award-label"></div>
+    <div class="award-row" id="award-row"></div>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-reveal" id="btn-reveal" onclick="revealAnswer()">💡 Reveal Answer</button>
+      <button class="mbtn mbtn-done" onclick="markUsed()">✓ Mark Done</button>
+      <button class="mbtn mbtn-close" onclick="closeModal()">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- FINAL SCORES -->
+<div class="final-overlay" id="final-overlay">
+  <div class="final-box">
+    <div style="font-size:52px;margin-bottom:6px;">🏆</div>
+    <h2>Game Over!</h2>
+    <p>Final Scores — OpenStax Ch. 9</p>
+    <ul class="final-list" id="final-list"></ul>
+    <button class="restart-btn" onclick="restartGame()">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+// ── GAME DATA — OpenStax Introduction to Business, Ch. 9 ─────────
+const CATEGORIES = [
+  {
+    name: 'Early Theories',
+    color: '#1565C0',
+    questions: [
+      {
+        pts: 100,
+        clue: 'This pioneer of scientific management believed there was "one best way" to do any job and that workers were motivated only by money.',
+        answer: 'Who is Frederick Taylor?'
+      },
+      {
+        pts: 200,
+        clue: 'Elton Mayo conducted these famous studies, discovering that workers performed better simply when they felt management was paying attention to their welfare.',
+        answer: 'What are the Hawthorne Studies?'
+      },
+      {
+        pts: 300,
+        clue: 'Unlike Theory X, this McGregor assumption says employees are self-directed and will work hard toward goals they believe in.',
+        answer: 'What is Theory Y?'
+      },
+      {
+        pts: 400,
+        clue: 'Developed by William Ouchi, this theory blends American and Japanese management by emphasizing long-term employment, slow career development, and group decision-making.',
+        answer: 'What is Theory Z?'
+      },
+      {
+        pts: 500,
+        clue: 'According to Frederick Taylor\'s scientific management, this is the only thing that motivates employees — making it the foundation of pay-for-performance systems.',
+        answer: 'What are economic incentives (money)?'
+      },
+    ]
+  },
+  {
+    name: "Maslow's Hierarchy",
+    color: '#2E7D32',
+    questions: [
+      {
+        pts: 100,
+        clue: 'The most basic level of Maslow\'s hierarchy — food, water, and shelter.',
+        answer: 'What are physiological needs?'
+      },
+      {
+        pts: 200,
+        clue: 'Job security, stable income, and a safe work environment satisfy this second level of Maslow\'s hierarchy.',
+        answer: 'What are safety needs?'
+      },
+      {
+        pts: 300,
+        clue: 'Friendships at work, team belonging, and positive colleague relationships satisfy this third level of Maslow\'s hierarchy.',
+        answer: 'What are social needs?'
+      },
+      {
+        pts: 400,
+        clue: 'Employee recognition programs, promotions, and job titles appeal to this fourth level of Maslow\'s hierarchy.',
+        answer: 'What are esteem needs?'
+      },
+      {
+        pts: 500,
+        clue: 'At this highest level of Maslow\'s hierarchy, an employee is doing work that fully develops and expresses their talents and potential.',
+        answer: 'What is self-actualization?'
+      },
+    ]
+  },
+  {
+    name: "Herzberg's Theory",
+    color: '#E65100',
+    questions: [
+      {
+        pts: 100,
+        clue: 'Herzberg\'s model is also known by this name — reflecting its two distinct types of workplace factors.',
+        answer: 'What is the Motivator-Hygiene Theory?'
+      },
+      {
+        pts: 200,
+        clue: 'Salary, company policy, supervision style, and working conditions are all examples of these in Herzberg\'s model.',
+        answer: 'What are hygiene factors?'
+      },
+      {
+        pts: 300,
+        clue: 'According to Herzberg, hygiene factors can only do this — they cannot actually inspire employees to work harder or feel satisfied.',
+        answer: 'What is prevent dissatisfaction?'
+      },
+      {
+        pts: 400,
+        clue: 'Achievement, recognition, the nature of the work itself, responsibility, and growth are examples of these in Herzberg\'s model.',
+        answer: 'What are motivators?'
+      },
+      {
+        pts: 500,
+        clue: 'Herzberg\'s most surprising finding — satisfaction and dissatisfaction are not opposites. Instead they each operate on one of these.',
+        answer: 'What are two separate scales?'
+      },
+    ]
+  },
+  {
+    name: 'Contemporary Theories',
+    color: '#6A1B9A',
+    questions: [
+      {
+        pts: 100,
+        clue: 'This theory says the probability an employee will act a certain way depends on whether they believe effort leads to performance, and performance leads to a valued reward.',
+        answer: 'What is Expectancy Theory?'
+      },
+      {
+        pts: 200,
+        clue: 'This theory is based on an employee\'s perception of fairness — comparing their pay and treatment to that of coworkers doing the same job.',
+        answer: 'What is Equity Theory?'
+      },
+      {
+        pts: 300,
+        clue: 'According to this theory, employees are most motivated when given specific, challenging goals AND regular feedback on their progress.',
+        answer: 'What is Goal-Setting Theory?'
+      },
+      {
+        pts: 400,
+        clue: 'This theory states that behavior is shaped by its consequences — employees repeat actions that are followed by positive outcomes and avoid actions with negative consequences.',
+        answer: 'What is Reinforcement Theory?'
+      },
+      {
+        pts: 500,
+        clue: 'A manager praises an employee every time they submit a report on time. Over time the employee consistently meets deadlines. This specific reinforcement tool is called this.',
+        answer: 'What is positive reinforcement?'
+      },
+    ]
+  },
+  {
+    name: 'Applying Motivation',
+    color: '#AD1457',
+    questions: [
+      {
+        pts: 100,
+        clue: 'This job redesign strategy horizontally expands a position by increasing the number and variety of tasks — without adding more authority or responsibility.',
+        answer: 'What is job enlargement?'
+      },
+      {
+        pts: 200,
+        clue: 'This strategy vertically expands a job by giving employees more autonomy, responsibility, and decision-making power over their own work.',
+        answer: 'What is job enrichment?'
+      },
+      {
+        pts: 300,
+        clue: 'Also called cross-training, this practice shifts workers between different jobs to broaden skills and increase scheduling flexibility.',
+        answer: 'What is job rotation?'
+      },
+      {
+        pts: 400,
+        clue: 'Used by 57% of U.S. companies, this flexible scheduling option lets employees choose what time they arrive and leave — as long as they complete required hours.',
+        answer: 'What is flextime?'
+      },
+      {
+        pts: 500,
+        clue: 'A manager notices an employee\'s performance slipping. She sets specific targets and meets with them weekly to review progress. According to goal-setting theory, this weekly review represents this critical third component.',
+        answer: 'What is feedback?'
+      },
+    ]
+  },
+];
+
+const TEAM_NAMES = ['Team 1','Team 2','Team 3','Team 4'];
+const TIMER_SECONDS = 30;
+const MEDALS = ['🥇','🥈','🥉','4️⃣'];
+
+let scores = [0, 0, 0, 0];
+let used   = Array(5).fill(null).map(() => Array(5).fill(false));
+let activeTeam = 0;
+let timerInterval = null;
+let timerLeft = TIMER_SECONDS;
+let currentCell = null;
+
+// ── SCORES ────────────────────────────────────────────────────────
+function buildScores() {
+  document.getElementById('scores-bar').innerHTML =
+    TEAM_NAMES.map((name, i) => `
+      <div class="team-score${i === activeTeam ? ' active-team' : ''}" id="tscore-${i}" onclick="selectTeam(${i})">
+        <div class="team-name-label">${name}</div>
+        <div class="team-pts-display" id="tpts-${i}">$${scores[i]}</div>
+        <div class="score-adj-btns">
+          <button class="sadj-btn plus" onclick="event.stopPropagation();adjustScore(${i},currentCell?currentCell.pts:100)">+</button>
+          <button class="sadj-btn minus" onclick="event.stopPropagation();adjustScore(${i},currentCell?-currentCell.pts:-100)">−</button>
+        </div>
+      </div>
+    `).join('') +
+    `<div class="scores-hint">Click team to select · +/− to adjust</div>`;
+}
+
+function selectTeam(i) {
+  activeTeam = i;
+  document.querySelectorAll('.team-score').forEach((el, idx) =>
+    el.classList.toggle('active-team', idx === i));
+  updateAwardRow();
+}
+
+function adjustScore(team, delta) {
+  scores[team] = Math.max(0, scores[team] + delta);
+  document.getElementById('tpts-' + team).textContent = '$' + scores[team];
+}
+
+// ── BOARD ─────────────────────────────────────────────────────────
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  CATEGORIES.forEach((cat, ci) => {
+    const h = document.createElement('div');
+    h.className = `cat-header c${ci}`;
+    h.textContent = cat.name;
+    board.appendChild(h);
+  });
+  for (let qi = 0; qi < 5; qi++) {
+    CATEGORIES.forEach((cat, ci) => {
+      const q = cat.questions[qi];
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (used[ci][qi] ? ' used' : '');
+      cell.id = `cell-${ci}-${qi}`;
+      cell.textContent = q.pts;
+      if (!used[ci][qi]) cell.onclick = () => openQuestion(ci, qi);
+      board.appendChild(cell);
+    });
+  }
+}
+
+// ── QUESTION MODAL ────────────────────────────────────────────────
+function openQuestion(ci, qi) {
+  const cat = CATEGORIES[ci];
+  const q   = cat.questions[qi];
+  currentCell = { ci, qi, pts: q.pts };
+
+  document.getElementById('m-cat').textContent   = cat.name;
+  document.getElementById('m-pts').textContent   = '$' + q.pts;
+  document.getElementById('m-clue').textContent  = q.clue;
+  document.getElementById('m-answer').textContent = q.answer;
+  document.getElementById('m-answer').classList.remove('visible');
+  document.getElementById('btn-reveal').disabled = false;
+
+  updateAwardRow();
+  document.getElementById('modal').classList.add('open');
+  startTimer();
+}
+
+function updateAwardRow() {
+  if (!currentCell) return;
+  const pts = currentCell.pts;
+  document.getElementById('award-label').textContent = 'Award points to:';
+  document.getElementById('award-row').innerHTML = TEAM_NAMES.map((name, i) =>
+    `<button class="award-btn${i === activeTeam ? '' : ''}" onclick="awardPts(${i},${pts})">
+      ${name} +$${pts}
+    </button>`
+  ).join('');
+}
+
+function awardPts(team, pts) {
+  adjustScore(team, pts);
+  selectTeam(team);
+  showFlash(`+$${pts} → ${TEAM_NAMES[team]}!`);
+}
+
+let flashTimeout;
+function showFlash(msg) {
+  let flash = document.getElementById('score-flash');
+  if (!flash) {
+    flash = document.createElement('div');
+    flash.id = 'score-flash';
+    flash.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--gold);color:#0a0a2e;padding:10px 28px;border-radius:50px;font-family:Oswald,sans-serif;font-size:20px;font-weight:700;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.4);pointer-events:none;';
+    document.body.appendChild(flash);
+  }
+  flash.textContent = msg;
+  flash.style.opacity = '1';
+  clearTimeout(flashTimeout);
+  flashTimeout = setTimeout(() => { flash.style.opacity = '0'; }, 1800);
+}
+
+function closeModal() {
+  clearInterval(timerInterval);
+  document.getElementById('modal').classList.remove('open');
+  currentCell = null;
+}
+
+function revealAnswer() {
+  document.getElementById('m-answer').classList.add('visible');
+  document.getElementById('btn-reveal').disabled = true;
+  clearInterval(timerInterval);
+  document.getElementById('timer-bar').style.width = '0%';
+  document.getElementById('timer-bar').style.background = '#c62828';
+  document.getElementById('timer-text').textContent = "Time's up!";
+}
+
+function markUsed() {
+  if (!currentCell) return;
+  used[currentCell.ci][currentCell.qi] = true;
+  const cell = document.getElementById(`cell-${currentCell.ci}-${currentCell.qi}`);
+  if (cell) { cell.classList.add('used'); cell.onclick = null; }
+  closeModal();
+  checkAllDone();
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────
+function startTimer() {
+  clearInterval(timerInterval);
+  timerLeft = TIMER_SECONDS;
+  tickTimer();
+  timerInterval = setInterval(() => {
+    timerLeft--;
+    tickTimer();
+    if (timerLeft <= 0) { clearInterval(timerInterval); revealAnswer(); }
+  }, 1000);
+}
+
+function tickTimer() {
+  const pct = (timerLeft / TIMER_SECONDS) * 100;
+  const bar = document.getElementById('timer-bar');
+  bar.style.width = pct + '%';
+  bar.style.background = timerLeft > 10 ? '#f5c518' : timerLeft > 5 ? '#ff9800' : '#f44336';
+  document.getElementById('timer-text').textContent = '0:' + String(timerLeft).padStart(2, '0');
+}
+
+// ── END GAME ──────────────────────────────────────────────────────
+function checkAllDone() {
+  if (used.every(row => row.every(v => v))) setTimeout(showFinal, 600);
+}
+
+function showFinal() {
+  const ranked = TEAM_NAMES.map((name, i) => ({ name, score: scores[i] }))
+    .sort((a, b) => b.score - a.score);
+  document.getElementById('final-list').innerHTML = ranked.map((t, i) =>
+    `<li><span>${MEDALS[i]} ${t.name}</span><span style="color:${i===0?'var(--gold)':'#fff'}">$${t.score}</span></li>`
+  ).join('');
+  document.getElementById('final-overlay').classList.add('open');
+}
+
+function restartGame() {
+  scores   = [0, 0, 0, 0];
+  used     = Array(5).fill(null).map(() => Array(5).fill(false));
+  activeTeam = 0;
+  document.getElementById('final-overlay').classList.remove('open');
+  buildScores();
+  buildBoard();
+}
+
+// Close modal on outside click
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── INIT ──────────────────────────────────────────────────────────
+buildScores();
+buildBoard();
+</script>
+</body>
+</html>
